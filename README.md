@@ -5,6 +5,8 @@
 Cost-sensitive threshold evaluation and ROC/PR diagnostics for imbalanced
 binary classification.
 
+面向不平衡二分类的代价敏感阈值评估与 ROC/PR 诊断 R 包。
+
 ## Installation
 
 Install the development version from GitHub:
@@ -52,6 +54,54 @@ ev$auc()
 ev$best("cost")
 ev$plot("pr", "cost")
 ```
+
+## 中文说明
+
+**costroc** 是一个面向不平衡二分类的代价敏感阈值评估与 ROC/PR 诊断 R 包，
+主要提供：
+
+- `sweep_thresholds()`：按得分降序扫描所有不同阈值，并列得分合并为同一阈值，
+  返回 `tp/fp/fn/tn` 以及 `tpr/fpr/precision/recall/f1/cost`；支持
+  `engine = "r"`（默认，纯 R 实现）和 `engine = "cpp"`（Rcpp 编译内核），
+  两者输出逐列一致。
+- `summarize_auc()`：计算 ROC-AUC 与梯形口径 PR-AUC（`recall = 0` 时 precision 取 1）。
+- `select_best_threshold()`：按 `youden`、`f1` 或不对称代价 `cost`
+  （通过 `cost_fp` / `cost_fn` 设置代价权重）选择最优阈值。
+- `plot_roc_curve()` / `plot_pr_curve()`：用 ggplot2 绘制 ROC 与 PR 曲线并标出最优点，
+  PR 曲线带一条 `mean(truth)` 随机基线水平虚线。
+- `CostEvaluator`：R6 评测器，构造时只做一次输入校验，惰性计算并缓存阈值扫描结果，
+  `$auc()`、`$best()`、`$plot()` 均复用同一缓存。
+- 内置数据 `anomaly_scores`：2,000 条模拟观测，其中正类占 5%，可用于快速体验上述功能。
+
+安装：
+
+```r
+# install.packages("remotes")
+remotes::install_github("Li9798/costroc")
+```
+
+最小示例：
+
+```r
+library(costroc)
+
+data(anomaly_scores)
+truth <- anomaly_scores$truth
+score <- anomaly_scores$score
+
+summarize_auc(truth, score)
+select_best_threshold(truth, score, method = "cost", cost_fp = 1, cost_fn = 10)
+
+plot_roc_curve(truth, score, method = "youden")
+plot_pr_curve(truth, score, method = "youden")
+
+ev <- CostEvaluator$new(truth, score, cost_fp = 1, cost_fn = 10)
+ev$auc()
+ev$best("cost")
+ev$plot("pr", "cost")
+```
+
+更多说明见 vignette：`vignette("getting-started", package = "costroc")`。
 
 ## Performance
 
