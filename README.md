@@ -57,8 +57,8 @@ ev$plot("pr", "cost")
 
 The threshold sweep has two engines: the pure R reference implementation
 (`engine = "r"`, the default) and the compiled C++ kernel
-(`engine = "cpp"`, `src/sweep_cpp.cpp`). The C++ kernel sorts an index array
-with `std::sort`, merges tied scores in a single pass and returns the same
+(`engine = "cpp"`, `src/sweep_cpp.cpp`). The C++ kernel sorts a `(score, index)`
+array with `std::sort`, merges tied scores in a single pass and returns the same
 data-frame columns as the R engine (checked column by column in the tests).
 
 Median timings and allocations from `bench::mark()`
@@ -70,6 +70,15 @@ GCC 14.3.0 (Rtools45), release build (`-O2`), with `cost_fp = cost_fn = 1`:
 | 2,000 | 1.03 ms | 0.841 ms | 1.2x | 1.57 MB | 364.7 KB |
 | 200,000 | 39.3 ms | 31.1 ms | 1.3x | 85.9 MB | 32.5 MB |
 | 1,000,000 | 237 ms | 172 ms | 1.4x | 428 MB | 161 MB |
+
+Each `bench::mark()` call ran at least 5 iterations and 0.5 s per expression
+with `check = TRUE`, `memory = TRUE`; the table reports the median wall-clock
+time and the total allocation per call. The modest wall-clock speed-up reflects
+that the R baseline already delegates `order()`, `rle()` and `cumsum()` to
+native code, so most remaining time is sorting plus allocating and writing the
+eleven output columns, while the C++ kernel mainly saves intermediate vectors
+(hence the much lower memory footprint). Timings were taken from a locally
+installed release build compiled with `-O2`.
 
 Run the benchmark yourself after installing the package:
 
