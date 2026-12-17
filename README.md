@@ -39,6 +39,16 @@ best_cost <- select_best_threshold(
 best_youden
 best_cost
 
-# ROC curve with the optimal operating point marked
+# ROC and precision-recall curves with the optimal point marked
 plot_roc_curve(anomaly_scores$truth, anomaly_scores$score, method = "youden")
+plot_pr_curve(anomaly_scores$truth, anomaly_scores$score, method = "youden")
+
+# Reusable evaluator that caches a single threshold sweep
+ev <- CostEvaluator$new(
+  anomaly_scores$truth, anomaly_scores$score,
+  cost_fp = 1, cost_fn = 10
+)
+ev$auc()
+ev$best("cost")
+ev$plot("pr", "cost")
 ```

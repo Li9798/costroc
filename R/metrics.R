@@ -24,13 +24,22 @@
 #' @export
 sweep_thresholds <- function(truth, score, cost_fp = 1, cost_fn = 1,
                              na_rm = TRUE) {
+  .validate_costs(cost_fp, cost_fn)
   inputs <- .validate_inputs(truth, score, na_rm = na_rm)
-  truth <- inputs$truth
-  score <- inputs$score
 
-  checkmate::assert_number(cost_fp, lower = 0, finite = TRUE)
-  checkmate::assert_number(cost_fn, lower = 0, finite = TRUE)
+  .sweep_clean(
+    inputs$truth, inputs$score,
+    cost_fp = cost_fp, cost_fn = cost_fn
+  )
+}
 
+#' Sweep already-validated inputs
+#'
+#' @inheritParams sweep_thresholds
+#' @return The same data frame as [sweep_thresholds()].
+#' @keywords internal
+#' @noRd
+.sweep_clean <- function(truth, score, cost_fp = 1, cost_fn = 1) {
   n_pos <- sum(truth == 1)
   n_neg <- sum(truth == 0)
 
@@ -74,6 +83,43 @@ sweep_thresholds <- function(truth, score, cost_fp = 1, cost_fn = 1,
   )
 }
 
+#' ROC-AUC and PR-AUC from a threshold sweep
+#'
+#' Internal helper so that a single sweep can feed AUC, threshold selection
+#' and plotting without rescanning the scores.
+#'
+#' @param sw A data frame produced by [sweep_thresholds()].
+#' @return A one-row data frame with numeric columns `roc_auc` and `pr_auc`.
+#' @keywords internal
+#' @noRd
+.summarize_from_sweep <- function(sw) {
+  # Thresholds are swept from Inf downward, so fpr and tpr are non-decreasing.
+  fpr <- sw$fpr
+  tpr <- sw$tpr
+  n_pts <- length(fpr)
+  roc_auc <- sum(diff(fpr) * (tpr[-n_pts] + tpr[-1L]) / 2)
+
+  precision <- sw$precision
+  precision[is.na(precision)] <- 1
+  recall <- sw$recall
+  pr_auc <- sum(diff(recall) * (precision[-n_pts] + precision[-1L]) / 2)
+
+  data.frame(roc_auc = roc_auc, pr_auc = pr_auc)
+}
+
+#' Positive class prevalence from a threshold sweep
+#'
+#' At the lowest threshold every observation is predicted positive, so the
+#' precision of the last row of the sweep equals the positive class prevalence.
+#'
+#' @param sw A data frame produced by [sweep_thresholds()].
+#' @return A numeric scalar: the positive class proportion.
+#' @keywords internal
+#' @noRd
+.prevalence_from_sweep <- function(sw) {
+  sw$precision[nrow(sw)]
+}
+
 #' Summarise ROC-AUC and PR-AUC
 #'
 #' Compute the area under the empirical ROC curve and under the
@@ -92,17 +138,5 @@ sweep_thresholds <- function(truth, score, cost_fp = 1, cost_fn = 1,
 #' @export
 summarize_auc <- function(truth, score, na_rm = TRUE) {
   sw <- sweep_thresholds(truth, score, na_rm = na_rm)
-
-  # Thresholds are swept from Inf downward, so fpr and tpr are non-decreasing.
-  fpr <- sw$fpr
-  tpr <- sw$tpr
-  n_pts <- length(fpr)
-  roc_auc <- sum(diff(fpr) * (tpr[-n_pts] + tpr[-1L]) / 2)
-
-  precision <- sw$precision
-  precision[is.na(precision)] <- 1
-  recall <- sw$recall
-  pr_auc <- sum(diff(recall) * (precision[-n_pts] + precision[-1L]) / 2)
-
-  data.frame(roc_auc = roc_auc, pr_auc = pr_auc)
+  .summarize_from_sweep(sw)
 }

@@ -1,0 +1,138 @@
+---
+title: "Getting started with costroc"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with costroc}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 5,
+  fig.height = 5
+)
+library(costroc)
+```
+
+## Why a fixed 0.5 threshold is not enough
+
+`anomaly_scores` contains `r nrow(anomaly_scores)` simulated observations,
+only `r round(100 * mean(anomaly_scores$truth), 1)`% of which are positive
+class. With this much imbalance, a score cut-off of 0.5 is arbitrary: it is
+neither tied to the base rate nor to the cost of the two kinds of mistakes.
+
+```{r default-threshold}
+truth <- anomaly_scores$truth
+score <- anomaly_scores$score
+
+pred <- score >= 0.5
+tp <- sum(pred & truth == 1)
+fp <- sum(pred & truth == 0)
+fn <- sum(!pred & truth == 1)
+tn <- sum(!pred & truth == 0)
+
+data.frame(
+  threshold = 0.5,
+  tp = tp, fp = fp, fn = fn, tn = tn,
+  recall = tp / (tp + fn),
+  precision = tp / (tp + fp),
+  f1 = 2 * tp / (2 * tp + fp + fn)
+)
+```
+
+At that cut-off the model misses `r fn` positives and produces `r fp` false
+positives, so precision is only `r round(tp / (tp + fp), 3)`. Ranking quality
+is high (`r round(summarize_auc(truth, score)$roc_auc, 3)` ROC-AUC), but the
+decision threshold is the lever that turns scores into decisions. In a
+low-prevalence problem the no-skill precision baseline is the positive class
+share, `mean(truth) =` `r mean(truth)`, not 0.5.
+
+## Comparing threshold rules
+
+```{r threshold-comparison}
+comparison <- do.call(rbind, lapply(c("youden", "f1"), function(m) {
+  b <- select_best_threshold(truth, score, method = m)
+  data.frame(
+    method = m, threshold = b$threshold,
+    recall = b$recall, precision = b$precision, f1 = b$f1
+  )
+}))
+knitr::kable(comparison, digits = 3, row.names = FALSE)
+```
+
+For the cost method, raise `cost_fn` above `cost_fp` to reflect that a missed
+positive is more expensive than a false alarm:
+
+```{r cost-comparison}
+cost_table <- function(cost_fn) {
+  b <- select_best_threshold(
+    truth, score, method = "cost",
+    cost_fp = 1, cost_fn = cost_fn
+  )
+  data.frame(
+    cost_fp = 1, cost_fn = cost_fn, threshold = b$threshold,
+    tp = b$tp, fp = b$fp, fn = b$fn,
+    recall = b$recall, precision = b$precision
+  )
+}
+knitr::kable(rbind(cost_table(1), cost_table(10)), digits = 3, row.names = FALSE)
+```
+
+Youden's J and F1 pick thresholds around 0.510 and 0.642. With equal costs the
+cost-optimal threshold is about 0.728, whereas weighting a missed positive ten
+times as heavily (1:10) moves the threshold down to about 0.510: recall rises
+and many more false positives are accepted in exchange for catching more
+positives. The threshold is a policy choice, not a constant.
+
+## Side-by-side ROC and PR curves
+
+```{r curves, fig.show = "hold", out.width = "48%"}
+p_roc <- plot_roc_curve(truth, score, method = "youden")
+p_pr <- plot_pr_curve(truth, score, method = "youden")
+p_roc
+p_pr
+```
+
+The dashed horizontal line in the PR panel is the random baseline, the
+positive prevalence `mean(truth)`. The optimal operating point and its
+threshold are marked on both curves.
+
+## Reusing a single sweep with CostEvaluator
+
+`CostEvaluator` validates the inputs once and caches one threshold sweep for
+AUC, threshold selection and plotting.
+
+```{r evaluator}
+ev <- CostEvaluator$new(truth, score, cost_fp = 1, cost_fn = 10)
+ev$print()
+
+sw1 <- ev$sweep()
+sw2 <- ev$sweep()
+identical(sw1, sw2)
+
+ev$auc()
+best <- ev$best("cost")
+knitr::kable(
+  best[, c("threshold", "recall", "precision", "f1", "cost", "method")],
+  digits = 3, row.names = FALSE
+)
+```
+
+`identical(sw1, sw2)` is `TRUE`: the second call returns the cached data frame,
+it does not rescan the scores.
+
+```{r evaluator-plots, fig.show = "hold", out.width = "48%"}
+ev$plot("roc", "cost")
+ev$plot("pr", "cost")
+```
+
+Updating the cost weights invalidates the cache and forces the next sweep to
+use the new weights:
+
+```{r evaluator-set-costs}
+ev$set_costs(cost_fn = 1)
+identical(ev$sweep(), sw1)
+```

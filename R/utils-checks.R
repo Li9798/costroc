@@ -50,3 +50,16 @@
 
   list(truth = truth, score = score)
 }
+
+#' Validate cost weights
+#'
+#' @param cost_fp Cost of a false positive.
+#' @param cost_fn Cost of a false negative.
+#' @return `NULL`, invisibly.
+#' @keywords internal
+#' @noRd
+.validate_costs <- function(cost_fp, cost_fn) {
+  checkmate::assert_number(cost_fp, lower = 0, finite = TRUE, .var.name = "cost_fp")
+  checkmate::assert_number(cost_fn, lower = 0, finite = TRUE, .var.name = "cost_fn")
+  invisible(NULL)
+}

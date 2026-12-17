@@ -29,6 +29,19 @@ select_best_threshold <- function(truth, score,
     truth, score,
     cost_fp = cost_fp, cost_fn = cost_fn, na_rm = na_rm
   )
+  .select_from_sweep(sw, method)
+}
+
+#' Select the best threshold from a threshold sweep
+#'
+#' @param sw A data frame produced by [sweep_thresholds()].
+#' @param method Criterion to optimise; see [select_best_threshold()].
+#' @return The selected row of `sw`, plus `method` and `criterion` columns.
+#' @keywords internal
+#' @noRd
+.select_from_sweep <- function(sw, method = c("youden", "f1", "cost")) {
+  method <- match.arg(method)
+
   sw <- sw[is.finite(sw$threshold), , drop = FALSE]
 
   if (method == "youden") {
