@@ -22,3 +22,5 @@ Imports:
 Depends: 
     R (>= 3.5)
 LazyData: true
+URL: https://github.com/Li9798/costroc
+BugReports: https://github.com/Li9798/costroc/issues
