@@ -8,7 +8,8 @@ Description: Tools for cost-sensitive threshold evaluation and ROC/PR
     threshold sweep that merges tied scores, ROC-AUC and PR-AUC summaries,
     threshold selection by Youden's J, F1 or misclassification cost, 'ggplot2'
     ROC and precision-recall curves with the optimal operating point marked,
-    and an 'R6' evaluator that caches the threshold sweep.
+    an 'R6' evaluator that caches the threshold sweep, and an optional
+    compiled C++ threshold sweep kernel via 'Rcpp'.
 License: MIT + file LICENSE
 Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
@@ -22,6 +23,7 @@ Imports:
     checkmate,
     ggplot2 (>= 3.4.0),
     R6,
+    Rcpp,
     rlang
 Depends: 
     R (>= 3.5)
@@ -29,3 +31,5 @@ LazyData: true
 URL: https://github.com/Li9798/costroc
 BugReports: https://github.com/Li9798/costroc/issues
 VignetteBuilder: knitr
+LinkingTo: 
+    Rcpp

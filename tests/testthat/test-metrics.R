@@ -110,3 +110,53 @@ test_that("na_rm branches behave on anomaly_scores", {
     "data.frame"
   )
 })
+
+test_that("R and C++ engines agree column by column", {
+  cases <- list(
+    hand = list(
+      truth = c(1, 0, 1, 0),
+      score = c(0.9, 0.8, 0.3, 0.1)
+    ),
+    ties = list(
+      truth = c(1, 0, 1, 0, 0),
+      score = c(0.8, 0.8, 0.2, 0.2, 0.2)
+    ),
+    anomaly = list(
+      truth = anomaly_scores$truth,
+      score = anomaly_scores$score
+    )
+  )
+
+  for (case in cases) {
+    r <- sweep_thresholds(
+      case$truth, case$score,
+      cost_fp = 2, cost_fn = 7, engine = "r"
+    )
+    cpp <- sweep_thresholds(
+      case$truth, case$score,
+      cost_fp = 2, cost_fn = 7, engine = "cpp"
+    )
+
+    expect_equal(names(r), names(cpp))
+    expect_equal(nrow(r), nrow(cpp))
+    for (nm in names(r)) {
+      expect_equal(r[[nm]], cpp[[nm]], tolerance = 0)
+    }
+  }
+})
+
+test_that("C++ engine receives NA-free data after na_rm = TRUE", {
+  truth <- c(0, NA, 1, 0)
+  score <- c(0.1, 0.5, 0.9, NA)
+
+  sw <- sweep_thresholds(truth, score, na_rm = TRUE, engine = "cpp")
+  expect_equal(sw$threshold, c(Inf, 0.9, 0.1))
+  expect_equal(sw$tp, c(0, 1, 1))
+  expect_equal(sw$fp, c(0, 0, 1))
+})
+
+test_that("engine argument is validated", {
+  expect_error(
+    sweep_thresholds(c(0, 1), c(0.2, 0.8), engine = "python")
+  )
+})

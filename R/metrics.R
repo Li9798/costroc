@@ -14,6 +14,9 @@
 #' @param na_rm Logical scalar. If `TRUE` (default), observations whose truth
 #'   or score is missing are dropped pairwise; if `FALSE`, missing values
 #'   raise an error.
+#' @param engine Character scalar: `"r"` (default) uses the pure R reference
+#'   implementation; `"cpp"` uses the compiled C++ kernel in
+#'   `src/sweep_cpp.cpp`. Both engines return identical columns.
 #'
 #' @return A data frame with one row per distinct score, in descending order
 #'   of `threshold`, preceded by the `Inf` anchor row. Columns:
@@ -23,14 +26,22 @@
 #'
 #' @export
 sweep_thresholds <- function(truth, score, cost_fp = 1, cost_fn = 1,
-                             na_rm = TRUE) {
+                             na_rm = TRUE, engine = c("r", "cpp")) {
+  engine <- match.arg(engine)
   .validate_costs(cost_fp, cost_fn)
   inputs <- .validate_inputs(truth, score, na_rm = na_rm)
 
-  .sweep_clean(
-    inputs$truth, inputs$score,
-    cost_fp = cost_fp, cost_fn = cost_fn
-  )
+  if (engine == "cpp") {
+    sweep_cpp(
+      inputs$truth, inputs$score,
+      cost_fp = cost_fp, cost_fn = cost_fn
+    )
+  } else {
+    .sweep_clean(
+      inputs$truth, inputs$score,
+      cost_fp = cost_fp, cost_fn = cost_fn
+    )
+  }
 }
 
 #' Sweep already-validated inputs

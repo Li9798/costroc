@@ -31,7 +31,7 @@
 
 #' Build the ROC curve ggplot from prepared curve data
 #'
-#' @param d A list produced by [.prepare_curve_data()] or assembled by
+#' @param d A list produced by `.prepare_curve_data()` or assembled by
 #'   `CostEvaluator$plot()` from its cached sweep.
 #' @return A `ggplot` object.
 #' @keywords internal
@@ -83,7 +83,7 @@
 
 #' Build the precision-recall curve ggplot from prepared curve data
 #'
-#' @param d A list produced by [.prepare_curve_data()] or assembled by
+#' @param d A list produced by `.prepare_curve_data()` or assembled by
 #'   `CostEvaluator$plot()` from its cached sweep.
 #' @return A `ggplot` object.
 #' @keywords internal

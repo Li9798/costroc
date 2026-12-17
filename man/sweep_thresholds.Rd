@@ -4,7 +4,14 @@
 \alias{sweep_thresholds}
 \title{Sweep classification thresholds}
 \usage{
-sweep_thresholds(truth, score, cost_fp = 1, cost_fn = 1, na_rm = TRUE)
+sweep_thresholds(
+  truth,
+  score,
+  cost_fp = 1,
+  cost_fn = 1,
+  na_rm = TRUE,
+  engine = c("r", "cpp")
+)
 }
 \arguments{
 \item{truth}{Numeric vector of 0/1 labels containing both classes.}
@@ -18,6 +25,10 @@ sweep_thresholds(truth, score, cost_fp = 1, cost_fn = 1, na_rm = TRUE)
 \item{na_rm}{Logical scalar. If \code{TRUE} (default), observations whose truth
 or score is missing are dropped pairwise; if \code{FALSE}, missing values
 raise an error.}
+
+\item{engine}{Character scalar: \code{"r"} (default) uses the pure R reference
+implementation; \code{"cpp"} uses the compiled C++ kernel in
+\code{src/sweep_cpp.cpp}. Both engines return identical columns.}
 }
 \value{
 A data frame with one row per distinct score, in descending order
