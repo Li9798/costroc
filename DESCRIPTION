@@ -1,0 +1,24 @@
+Package: costroc
+Title: Cost-Sensitive Threshold Evaluation and ROC/PR Diagnostics
+Version: 0.0.0.9000
+Authors@R: 
+    person("Zayden", "Li", , "lzyyyy124@gmail.com", role = c("aut", "cre"))
+Description: Tools for cost-sensitive threshold evaluation and ROC/PR
+    diagnostics for imbalanced binary classification. Provides an exact
+    threshold sweep that merges tied scores, ROC-AUC and PR-AUC summaries,
+    threshold selection by Youden's J, F1 or misclassification cost, and a
+    'ggplot2' ROC curve with the optimal operating point marked.
+License: MIT + file LICENSE
+Config/roxygen2/version: 8.1.2
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Suggests: 
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Imports: 
+    checkmate,
+    ggplot2 (>= 3.4.0),
+    rlang
+Depends: 
+    R (>= 3.5)
+LazyData: true
